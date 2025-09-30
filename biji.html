@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>简易笔记网页</title>
+    <style>
+        /* 全局样式重置与基础设置 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Arial", sans-serif;
+        }
+        body {
+            background-color: #f8f9fa;
+            color: #333;
+            padding: 20px;
+        }
+
+        /* 页面标题样式 */
+        .page-title {
+            text-align: center;
+            color: #2d3436;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+
+        /* 笔记输入区样式 */
+        .note-input-section {
+            max-width: 800px;
+            margin: 0 auto 40px;
+            background-color: #fff;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .input-group {
+            margin-bottom: 20px;
+        }
+        .input-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #495057;
+        }
+        .note-title-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        .note-title-input:focus {
+            border-color: #007bff;
+            box-shadow: 0 0 0 2px rgba(0,123,255,0.25);
+        }
+        .note-content-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+            min-height: 120px;
+            resize: vertical;
+        }
+        .note-content-input:focus {
+            border-color: #007bff;
+            box-shadow: 0 0 0 2px rgba(0,123,255,0.25);
+        }
+        .add-note-btn {
+            padding: 12px 24px;
+            background-color: #007bff;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .add-note-btn:hover {
+            background-color: #0056b3;
+        }
+
+        /* 笔记列表区样式 */
+        .note-list-section {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .section-subtitle {
+            color: #495057;
+            margin-bottom: 20px;
+            font-size: 20px;
+        }
+        .note-list {
+            list-style: none;
+        }
+        .note-item {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin-bottom: 15px;
+            position: relative;
+        }
+        .note-item-title {
+            color: #2d3436;
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+        .note-item-content {
+            color: #6c757d;
+            line-height: 1.6;
+            margin-bottom: 15px;
+            font-size: 15px;
+        }
+        .note-item-time {
+            color: #adb5bd;
+            font-size: 13px;
+            margin-bottom: 15px;
+        }
+        .delete-note-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background-color: #dc3545;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            padding: 6px 12px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .delete-note-btn:hover {
+            background-color: #c82333;
+        }
+
+        /* 空列表提示样式 */
+        .empty-tip {
+            color: #6c757d;
+            text-align: center;
+            padding: 40px;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+    <!-- 页面标题 -->
+    <h1 class="page-title">我的简易笔记</h1>
+
+    <!-- 笔记输入区 -->
+    <section class="note-input-section">
+        <div class="input-group">
+            <label class="input-label" for="noteTitle">笔记标题</label>
+            <input type="text" id="noteTitle" class="note-title-input" placeholder="请输入笔记标题（如：2024年5月计划）">
+        </div>
+        <div class="input-group">
+            <label class="input-label" for="noteContent">笔记内容</label>
+            <textarea id="noteContent" class="note-content-input" placeholder="请输入笔记详情（如：本周需完成3项工作任务...）"></textarea>
+        </div>
+        <button class="add-note-btn" onclick="addNote()">添加笔记</button>
+    </section>
+
+    <!-- 笔记列表区 -->
+    <section class="note-list-section">
+        <h2 class="section-subtitle">我的笔记列表</h2>
+        <ul class="note-list" id="noteList">
+            <!-- 笔记项将通过JavaScript动态添加 -->
+            <li class="empty-tip" id="emptyTip">暂无笔记，点击上方"添加笔记"开始记录吧～</li>
+        </ul>
+    </section>
+
+    <script>
+        // 从本地存储加载笔记（页面初始化时执行）
+        document.addEventListener('DOMContentLoaded', loadNotes);
+
+        // 添加笔记函数
+        function addNote() {
+            // 获取输入的标题和内容
+            const titleInput = document.getElementById('noteTitle');
+            const contentInput = document.getElementById('noteContent');
+            const title = titleInput.value.trim();
+            const content = contentInput.value.trim();
+
+            // 验证输入（标题和内容不能为空）
+            if (!title || !content) {
+                alert('请填写笔记标题和内容后再添加！');
+                return;
+            }
+
+            // 获取当前时间（格式：YYYY-MM-DD HH:MM）
+            const now = new Date();
+            const timeStr = `${now.getFullYear()}-${(now.getMonth()+1).toString().padStart(2,'0')}-${now.getDate().toString().padStart(2,'0')} ${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
+
+            // 创建笔记对象
+            const note = {
+                id: Date.now(), // 用时间戳作为唯一ID（避免重复）
+                title: title,
+                content: content,
+                time: timeStr
+            };
+
+            // 保存笔记到本地存储
+            saveNoteToLocalStorage(note);
+
+            // 渲染笔记到页面
+            renderNote(note);
+
+            // 清空输入框
+            titleInput.value = '';
+            contentInput.value = '';
+
+            // 隐藏空列表提示
+            document.getElementById('emptyTip').style.display = 'none';
+        }
+
+        // 保存笔记到本地存储
+        function saveNoteToLocalStorage(note) {
+            // 从本地存储获取已有的笔记（若无则为空数组）
+            let notes = JSON.parse(localStorage.getItem('simpleNotes')) || [];
+            // 添加新笔记
+            notes.push(note);
+            // 重新保存到本地存储
+            localStorage.setItem('simpleNotes', JSON.stringify(notes));
+        }
+
+        // 渲染单条笔记到页面
+        function renderNote(note) {
+            const noteList = document.getElementById('noteList');
+            // 创建笔记项元素
+            const noteItem = document.createElement('li');
+            noteItem.className = 'note-item';
+            noteItem.setAttribute('data-note-id', note.id); // 绑定笔记ID，用于删除
+
+            // 拼接笔记内容HTML
+            noteItem.innerHTML = `
+                <h3 class="note-item-title">${note.title}</h3>
+                <p class="note-item-time">${note.time}</p >
+                <p class="note-item-content">${note.content}</p >
+                <button class="delete-note-btn" onclick="deleteNote(${note.id})">删除</button>
+            `;
+
+            // 将笔记项添加到列表最前面（最新笔记在顶部）
+            noteList.insertBefore(noteItem, noteList.firstChild);
+        }
+
+        // 从本地存储加载所有笔记并渲染
+        function loadNotes() {
+            const notes = JSON.parse(localStorage.getItem('simpleNotes')) || [];
+            const noteList = document.getElementById('noteList');
+            const emptyTip = document.getElementById('emptyTip');
+
+            // 若有笔记，隐藏空提示并渲染所有笔记；若无，显示空提示
+            if (notes.length > 0) {
+                emptyTip.style.display = 'none';
+                // 倒序渲染（最新笔记在顶部）
+                notes.reverse().forEach(note => renderNote(note));
+            } else {
+                emptyTip.style.display = 'block';
+            }
+        }
+
+        // 删除笔记函数
+        function deleteNote(noteId) {
+            // 确认删除（防止误操作）
+            if (!confirm('确定要删除这条笔记吗？删除后无法恢复～')) {
+                return;
+            }
+
+            // 从本地存储删除笔记
+            let notes = JSON.parse(localStorage.getItem('simpleNotes')) || [];
+            notes = notes.filter(note => note.id !== noteId); // 过滤掉要删除的笔记
+            localStorage.setItem('simpleNotes', JSON.stringify(notes));
+
+            // 从页面移除笔记元素
+            const noteItem = document.querySelector(`.note-item[data-note-id="${noteId}"]`);
+            if (noteItem) {
+                noteItem.remove();
+            }
+
+            // 若删除后无笔记，显示空提示
+            const noteList = document.getElementById('noteList');
+            const emptyTip = document.getElementById('emptyTip');
+            if (noteList.children.length === 1) { // 只剩空提示时
+                emptyTip.style.display = 'block';
+            }
+        }
+    </script>
+</body>
+</html>
